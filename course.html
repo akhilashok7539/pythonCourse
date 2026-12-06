@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PyML Path</title>
+    <script src="config.js"></script>
+    <script src="courses.js"></script>
+    <script>
+        // Login guard: send to login.html unless a known user is signed in.
+        window.PYML_USER = (window.PYML_USERS || []).find(u => u.id === localStorage.getItem("pyml-session"));
+        if (!window.PYML_USER) location.replace("login.html");
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        /* VOICE: focused, encouraging study desk — calm, no noise.
+   IDEA: a lab notebook: every page is a lesson plus a bench to run experiments on.
+   PICTURE: the live code bench (editor + output) is the working picture of each page.
+   COLOUR/TYPE: white, ink #0b0b10, signal green #00a862, mist #eafaf2; night #07130d. Space Grotesk + Inter + JetBrains Mono.
+   LAYOUT: sticky roadmap sidebar left, lesson then bench right; stacks below 900px. */
+        :root {
+            color-scheme: light dark;
+            --bg: light-dark(#fff, #07130d);
+            --ink: light-dark(#0b0b10, #e8f3ec);
+            --mut: light-dark(#5b616b, #9fb3a7);
+            --mist: light-dark(#eafaf2, #0e2318);
+            --line: light-dark(#dfe5e2, #1c3326);
+            --g: #00a862;
+            --gd: light-dark(#00804b, #3ddc97);
+            --card: light-dark(#fff, #0b1c13);
+            --code: light-dark(#0d1512, #040c08);
+            --warn: light-dark(#b4380e, #ff9a6b)
+        }
+
+        :root[data-theme=light] {
+            color-scheme: light
+        }
+
+        :root[data-theme=dark] {
+            color-scheme: dark
+        }
+
+        * {
+            box-sizing: border-box;
+            min-width: 0
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.6 Inter, system-ui, sans-serif;
+            overflow-x: clip
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: "Space Grotesk", Inter, sans-serif;
+            line-height: 1.1;
+            text-wrap: balance;
+            margin: 0
+        }
+
+        button {
+            font: 600 15px Inter, sans-serif;
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            cursor: pointer
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        textarea:focus-visible,
+        input:focus-visible {
+            outline: 3px solid var(--g);
+            outline-offset: 2px
+        }
+
+        button.pri {
+            background: var(--g);
+            border-color: var(--g);
+            color: #fff
+        }
+
+        button.done {
+            background: var(--mist);
+            color: var(--gd);
+            border-color: var(--g)
+        }
+
+        code {
+            font-family: "JetBrains Mono", monospace;
+            font-size: .9em;
+            background: var(--mist);
+            padding: 1px 5px;
+            border-radius: 5px;
+            overflow-wrap: anywhere
+        }
+
+        pre,
+        .scroll {
+            overflow-x: auto
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <style>
+        .top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px max(3vw, 16px);
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 5;
+            flex-wrap: wrap
+        }
+
+        .brand {
+            font: 700 22px "Space Grotesk", sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: inherit;
+            text-decoration: none
+        }
+
+        .logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--g);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font: 700 15px "JetBrains Mono", monospace
+        }
+
+        .meter {
+            flex: 1;
+            min-width: 160px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--mut)
+        }
+
+        .bar {
+            flex: 1;
+            height: 10px;
+            background: var(--mist);
+            border-radius: 99px;
+            overflow: hidden
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            background: var(--g);
+            width: 0;
+            transition: width .4s
+        }
+
+        #menuBtn {
+            display: none
+        }
+
+        .shell {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            min-height: calc(100vh - 66px)
+        }
+
+        nav.side {
+            border-right: 1px solid var(--line);
+            padding: 16px;
+            position: sticky;
+            top: 66px;
+            height: calc(100vh - 66px);
+            overflow-y: auto
+        }
+
+        .side input {
+            width: 100%;
+            font: 16px Inter;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--ink);
+            margin-bottom: 12px
+        }
+
+        .mod {
+            margin-bottom: 6px
+        }
+
+        .mod summary {
+            cursor: pointer;
+            padding: 8px 6px;
+            font: 600 15px "Space Grotesk";
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            list-style: none;
+            border-radius: 8px
+        }
+
+        .mod summary:hover {
+            background: var(--mist)
+        }
+
+        .mod summary small {
+            color: var(--mut);
+            font: 500 13px Inter;
+            white-space: nowrap
+        }
+
+        .tl {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 8px 7px 12px;
+            border-radius: 8px;
+            color: var(--ink);
+            text-decoration: none;
+            font-size: 14.5px;
+            line-height: 1.3
+        }
+
+        .tl:hover {
+            background: var(--mist)
+        }
+
+        .tl.on {
+            background: var(--g);
+            color: #fff
+        }
+
+        .dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--line);
+            flex: none;
+            display: grid;
+            place-items: center;
+            font-size: 10px
+        }
+
+        .tl.ok .dot {
+            background: var(--g);
+            border-color: var(--g);
+            color: #fff
+        }
+
+        .tl.on .dot {
+            border-color: #fff
+        }
+
+        .side .tools {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line)
+        }
+
+        .side .tools button {
+            font-size: 13px;
+            flex: 1
+        }
+
+        main {
+            padding: clamp(20px, 3vw, 40px) max(3vw, 16px);
+            max-width: 1240px;
+            width: 100%
+        }
+
+        @media(max-width:900px) {
+            .shell {
+                grid-template-columns: 1fr
+            }
+
+            #menuBtn {
+                display: inline-block
+            }
+
+            nav.side {
+                display: none;
+                position: static;
+                height: auto;
+                border-right: 0;
+                border-bottom: 1px solid var(--line)
+            }
+
+            nav.side.open {
+                display: block
+            }
+        }
+    </style>
+    <style>
+        .who { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 14px; color: var(--mut) }
+        .who b { color: var(--ink) }
+        #logoutBtn { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: 500 13px Inter, sans-serif; cursor: pointer }
+        #logoutBtn:hover { border-color: var(--g); color: var(--gd) }
+        .allc { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: 500 13px Inter, sans-serif; text-decoration: none; white-space: nowrap }
+        .allc:hover { border-color: var(--g); color: var(--gd) }
+        @media (max-width: 560px) { .who > span { display: none } }
+    </style>
+    <header class="top">
+        <button id="menuBtn" aria-controls="side" aria-expanded="false">☰ Topics</button>
+        <a class="brand" href="#home"><span class="logo" id="brandLogo">py</span><span class="bn" id="brandName">PyML Path</span></a>
+        <div class="meter">
+            <div class="bar"><i id="gbar"></i></div><span id="gtxt">0 / 0 topics</span>
+        </div>
+        <div class="who"><span id="whoName"></span><a class="allc" href="courses.html">← All courses</a><button id="logoutBtn" type="button">Log out</button></div>
+    </header>
+    <div class="shell">
+        <nav class="side" id="side" aria-label="Roadmap">
+            <input id="q" type="search" placeholder="Search topics…" aria-label="Search topics">
+            <div id="tree"></div>
+            <div class="tools"><button id="expBtn">Copy progress code</button><button id="impBtn">Restore
+                    progress</button></div>
+            <p id="toolMsg" style="font-size:13px;color:var(--mut)"></p>
+        </nav>
+        <main id="view"></main>
+    </div>
+
+    <style>
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            gap: 28px;
+            align-items: center;
+            margin-bottom: 28px
+        }
+
+        .hero h1 {
+            font-size: clamp(32px, 4.5vw, 50px)
+        }
+
+        .hero p {
+            color: var(--mut);
+            font-size: 17px;
+            max-width: 60ch
+        }
+
+        .ring {
+            position: relative;
+            aspect-ratio: 1;
+            max-width: 260px;
+            margin: auto;
+            width: 100%
+        }
+
+        .ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg)
+        }
+
+        .ring b {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            font: 700 clamp(32px, 5vw, 48px) "Space Grotesk";
+            line-height: 1
+        }
+
+        .ring b small {
+            display: block;
+            font: 500 14px Inter;
+            color: var(--mut);
+            margin-top: 6px
+        }
+
+        .mods {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 14px
+        }
+
+        .mc {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px;
+            background: var(--card);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .mc:hover {
+            border-color: var(--g)
+        }
+
+        .mc h3 {
+            font-size: 19px
+        }
+
+        .mc p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--mut)
+        }
+
+        .mc .bar {
+            flex: none;
+            height: 8px
+        }
+
+        .mc .row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--mut)
+        }
+
+        .band2 {
+            background: var(--mist);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin: 28px 0;
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: space-between
+        }
+
+        .band2 h2 {
+            font-size: 22px
+        }
+
+        .band2 p {
+            margin: 4px 0 0;
+            color: var(--mut)
+        }
+
+        @media(max-width:700px) {
+            .hero {
+                grid-template-columns: 1fr
+            }
+
+            .ring {
+                max-width: 190px
+            }
+        }
+    </style>
+
+    <style>
+        .crumb {
+            font-size: 14px;
+            color: var(--mut);
+            margin-bottom: 6px
+        }
+
+        .crumb a {
+            color: var(--gd)
+        }
+
+        .lh {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 18px
+        }
+
+        .lh h1 {
+            font-size: clamp(30px, 3.6vw, 42px)
+        }
+
+        .lesson {
+            max-width: 75ch;
+            font-size: 16.5px
+        }
+
+        .lesson h3 {
+            font-size: 20px;
+            margin: 22px 0 6px
+        }
+
+        .lesson ul {
+            padding-left: 22px
+        }
+
+        .lesson li {
+            margin: 4px 0
+        }
+
+        .lesson .tip {
+            border-left: 4px solid var(--g);
+            background: var(--mist);
+            padding: 10px 14px;
+            border-radius: 0 10px 10px 0;
+            margin: 14px 0
+        }
+
+        .bench {
+            margin-top: 26px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--card)
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .tabs button.act {
+            background: var(--ink);
+            color: var(--bg);
+            border-color: var(--ink)
+        }
+
+        .tabs .sp {
+            flex: 1
+        }
+
+        .tabs .stat {
+            font-size: 13px;
+            color: var(--mut)
+        }
+
+        .task {
+            padding: 14px 16px;
+            background: var(--mist);
+            border-bottom: 1px solid var(--line);
+            font-size: 15.5px
+        }
+
+        .task b {
+            color: var(--gd)
+        }
+
+        .ed {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+        }
+
+        textarea.code {
+            width: 100%;
+            min-height: 340px;
+            resize: vertical;
+            border: 0;
+            padding: 16px;
+            font: 15px/1.55 "JetBrains Mono", monospace;
+            background: var(--code);
+            color: #d8f5e5;
+            tab-size: 4;
+            white-space: pre;
+            overflow: auto
+        }
+
+        .out {
+            background: light-dark(#f6f8f7, #06100b);
+            border-left: 1px solid var(--line);
+            padding: 14px 16px;
+            font: 14px/1.5 "JetBrains Mono", monospace;
+            white-space: pre-wrap;
+            overflow: auto;
+            max-height: 520px;
+            min-height: 340px
+        }
+
+        .out .err {
+            color: var(--warn)
+        }
+
+        .out .okm {
+            color: var(--gd);
+            font-weight: 600
+        }
+
+        .out img {
+            max-width: 100%;
+            background: #fff;
+            border-radius: 8px;
+            margin: 6px 0
+        }
+
+        .out .ph {
+            color: var(--mut);
+            font-family: Inter
+        }
+
+        .acts {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid var(--line);
+            flex-wrap: wrap
+        }
+
+        .pn {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 26px;
+            flex-wrap: wrap
+        }
+
+        .pn a {
+            color: var(--gd);
+            font-weight: 600;
+            text-decoration: none;
+            padding: 10px 0
+        }
+
+        @media(max-width:760px) {
+            .ed {
+                grid-template-columns: 1fr
+            }
+
+            .out {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+                min-height: 160px
+            }
+
+            textarea.code {
+                min-height: 260px
+            }
+        }
+
+        .kbd {
+            font-size: 12px;
+            color: var(--mut)
+        }
+    </style>
+
+
+    <style>
+        .brand { min-width: 0 }
+        .brand .bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+        .hero .cnt { font-size: 14px; color: var(--mut) }
+        .tl.iq { font-weight: 600 }
+        .lesson pre, .ans pre { background: var(--code); color: #d8f5e5; padding: 10px 12px; border-radius: 8px; overflow: auto; font: 13px/1.5 "JetBrains Mono", monospace; white-space: pre }
+        .lesson table, .ans table { border-collapse: collapse; margin: 10px 0; font-size: 14px }
+        .lesson th, .lesson td, .ans th, .ans td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; vertical-align: top }
+        .lesson th, .ans th { background: var(--mist) }
+        .qbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0 4px }
+        .score { font-size: 14px; color: var(--mut) }
+        .score b { color: var(--gd) }
+        .qa { display: grid; gap: 10px; margin: 16px 0 }
+        .q { border: 1px solid var(--line); border-radius: 10px; background: var(--card) }
+        .q summary { cursor: pointer; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; font-weight: 600; list-style: none }
+        .q summary::-webkit-details-marker { display: none }
+        .q summary:hover .qt { color: var(--gd) }
+        .q[open] summary { border-bottom: 1px solid var(--line) }
+        .lv { flex: none; margin-top: 2px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase }
+        .lv.B { background: var(--mist); color: var(--gd) }
+        .lv.S { background: light-dark(#fff1e8, #2a1a10); color: var(--warn) }
+        .ans { padding: 12px 16px 2px; line-height: 1.65 }
+        .ans ul, .ans ol { padding-left: 20px }
+        .ans p { margin: 0 0 10px }
+        .knew { display: flex; gap: 8px; align-items: center; padding: 6px 16px 14px; font-size: 14px; color: var(--mut); cursor: pointer }
+        .out table { border-collapse: collapse; margin: 4px 0 4px; font-size: 13px; white-space: nowrap }
+        .out th, .out td { border: 1px solid var(--line); padding: 3px 8px; text-align: left }
+        .out th { background: var(--mist) }
+        .out .meta { color: var(--mut); font: 12px Inter, sans-serif; margin-bottom: 12px }
+        .out .nul { color: var(--mut) }
+    </style>
+    <script>
+        // Course engine: loads courses/<id>.js (chosen by ?c=<id>) and renders the roadmap, lessons,
+        // the code bench (Python via Pyodide, SQL via SQLite/sql.js, or read-only) and interview questions.
+        {
+            const $ = s => document.querySelector(s);
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+            const CID = new URLSearchParams(location.search).get("c") || "pyml";
+            const META = (window.PYML_COURSES || []).find(c => c.id === CID);
+            const USER = window.PYML_USER || {id: "guest", name: "Guest"};
+            {const w = $("#whoName"), nb = document.createElement("b"); nb.textContent = USER.name || USER.username; w.append("Signed in as ", nb);}
+            $("#logoutBtn").onclick = () => {localStorage.removeItem("pyml-session"); location.replace("login.html")};
+            const loadScript = src => new Promise((res, rej) => {const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src + " — check your connection.")); document.head.appendChild(s)});
+
+            if (!META) location.replace("courses.html");
+            else {
+                document.title = META.title + " — PyML Path";
+                $("#brandLogo").textContent = META.icon; $("#brandName").textContent = META.title;
+                loadScript("courses/" + META.id + ".js").then(() => start((window.PYML_DATA || {})[META.id]))
+                    .catch(() => {$("#view").innerHTML = `<p>Could not load this course. <a href="courses.html">Back to all courses</a></p>`});
+            }
+
+            function start(C) {
+                const RT = C.runtime || "python";            // "python" | "sql" | "none"
+                const M = C.M;
+                // Every module ends with an "Interview questions" page built from its iq list.
+                M.forEach(m => {const iq = m.iq || (C.IQ || {})[m.id]; if (iq && iq.length && !m.L.some(l => l.qa)) m.L.push({id: m.id + "-iq", t: "Interview questions", m: Math.max(10, iq.length * 2), qa: iq})});
+                const all = []; M.forEach(m => m.L.forEach(l => {l.mod = m; all.push(l)}));
+                const KEY = META.progressKey + USER.id;
+                // One-time move of Python-course progress saved before login existed into the first user's account.
+                if (META.id === "pyml") try {if (USER.id === "user1" && localStorage.getItem("pyml-progress-v1") !== null && localStorage.getItem(KEY) === null) ["", "-last", "-pg"].forEach(x => {const v = localStorage.getItem("pyml-progress-v1" + x); if (v !== null) localStorage.setItem(KEY + x, v)})} catch (e) { }
+                let done = new Set(); try {done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"))} catch (e) { }
+                let qa = {}; try {qa = JSON.parse(localStorage.getItem(KEY + "-qa") || "{}")} catch (e) { }
+                let cur = null, last = null; try {last = localStorage.getItem(KEY + "-last")} catch (e) { }
+                const save = () => {try {localStorage.setItem(KEY, JSON.stringify([...done])); localStorage.setItem(KEY + "-last", cur || "")} catch (e) { } };
+                const saveQa = () => {try {localStorage.setItem(KEY + "-qa", JSON.stringify(qa))} catch (e) { } };
+                const modPct = m => Math.round(m.L.filter(l => done.has(l.id)).length / m.L.length * 100);
+                const canRun = l => RT !== "none" && l.run !== false;
+                const ENGINE = {python: "Python", sql: "SQLite"}[RT] || "";
+                const OFFLINE = C.offline || "This code needs packages that can't run in the browser (PyTorch, API keys, a terminal). Copy it into Google Colab or your machine.";
+                const draft = {};
+
+                function meter() {
+                    const n = all.filter(l => done.has(l.id)).length; $("#gbar").style.width = (n / all.length * 100) + "%"; $("#gtxt").textContent = `${n} / ${all.length} topics`;
+                    // Summary for the course list page (courses.html).
+                    try {localStorage.setItem(KEY + "-summary", JSON.stringify({done: n, total: all.length, minsTotal: all.reduce((a, l) => a + l.m, 0), minsLeft: all.filter(l => !done.has(l.id)).reduce((a, l) => a + l.m, 0)}))} catch (e) { }
+                }
+                function tree() {
+                    const q = $("#q").value.trim().toLowerCase();
+                    $("#tree").innerHTML = M.map(m => {
+                        const ls = m.L.filter(l => !q || l.t.toLowerCase().includes(q) || m.t.toLowerCase().includes(q)); if (!ls.length) return "";
+                        const open = q || (cur && m.L.some(l => l.id === cur)) ? " open" : "";
+                        return `<details class="mod"${open}><summary>${m.t}<small>${m.L.filter(l => done.has(l.id)).length}/${m.L.length}</small></summary>${ls.map(l => `<a class="tl${done.has(l.id) ? " ok" : ""}${l.id === cur ? " on" : ""}${l.qa ? " iq" : ""}" href="#${l.id}"><span class="dot">${done.has(l.id) ? "✓" : ""}</span>${l.t}</a>`).join("")}</details>`
+                    }).join("") || `<p style="color:var(--mut)">No topics match.</p>`
+                }
+
+                function home() {
+                    cur = null; const n = all.filter(l => done.has(l.id)).length, p = Math.round(n / all.length * 100), C2 = 2 * Math.PI * 52;
+                    const next = all.find(l => !done.has(l.id)), resume = all.find(l => l.id === last) || next;
+                    const mins = all.filter(l => !done.has(l.id)).reduce((a, l) => a + l.m, 0);
+                    const H = C.hero || {}, B = C.band;
+                    $("#view").innerHTML = `<section class="hero"><div><h1>${H.h || esc(META.title)}</h1><p>${H.p || esc(META.desc)}</p><p class="cnt">${all.length} topics · ${M.length} modules · basic → advanced · every module ends with interview questions and answers</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">${resume ? `<a href="#${resume.id}"><button class="pri">${n ? "Continue" : "Start"}: ${resume.t}</button></a>` : ""}${RT !== "none" ? `<a href="#playground"><button>Open playground</button></a>` : ""}</div></div>
+ <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--mist)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2 * (1 - p / 100)}"/></svg><b>${p}%<small>${n} of ${all.length} done · ~${Math.round(mins / 60)} h left</small></b></div></section>
+ <div class="mods">${M.map((m, i) => `<a class="mc" href="#${(m.L.find(l => !done.has(l.id)) || m.L[0]).id}"><span class="row"><span>Module ${i + 1}</span><span>${m.L.filter(l => done.has(l.id)).length}/${m.L.length}</span></span><h3>${m.t}</h3><p>${m.d}</p><div class="bar"><i style="width:${modPct(m)}%"></i></div></a>`).join("")}</div>
+ ${B ? `<div class="band2"><div><h2>${B.h}</h2><p>${B.p}</p></div>${B.href ? `<a href="${B.href}"><button>${B.btn}</button></a>` : ""}</div>` : ""}`; tree()
+                }
+
+                function lesson(l) {
+                    if (l.qa) return interview(l);
+                    cur = l.id; save(); const i = all.indexOf(l), pv = all[i - 1], nx = all[i + 1], runnable = canRun(l);
+                    const checkable = runnable && l.k && (RT === "sql" ? !!l.s : !!l.ch);
+                    const bench = !l.c ? "" : `<section class="bench" aria-label="Hands-on">
+  <div class="tabs"><button data-t="ex" class="act">Example</button>${l.k ? `<button data-t="ch">Challenge</button>` : ""}<span class="sp"></span><span class="stat" id="pyStat">${runnable ? ENGINE + " ready to load" : RT === "none" ? "Runs on your machine" : "Read & run in Colab / locally"}</span></div>
+  <div class="task" id="task" hidden></div>
+  <div class="ed"><textarea class="code" id="code" spellcheck="false" aria-label="Code editor"></textarea><div class="out" id="out" aria-live="polite"><span class="ph">${runnable ? "Press Run (or Ctrl+Enter) to see output here." : esc(l.off || OFFLINE)}</span></div></div>
+  <div class="acts">${runnable ? `<button class="pri" id="run">▶ Run</button>` : ""}<button id="check" hidden>Check answer</button><button id="sol" hidden>Show solution</button><button id="reset">Reset code</button><button id="copy">Copy code</button>${runnable && RT === "sql" ? `<button id="schema">Show tables</button>` : ""}<span class="kbd" style="align-self:center">${runnable ? "Tab indents · Ctrl+Enter runs" : "Tab indents"}</span></div>
+ </section>`;
+                    $("#view").innerHTML = `<div class="crumb"><a href="#home">Roadmap</a> · ${l.mod.t} · ~${l.m} min</div>
+ <div class="lh"><h1>${l.t}</h1><button id="mark" class="${done.has(l.id) ? "done" : "pri"}">${done.has(l.id) ? "✓ Completed" : "Mark as complete"}</button></div>
+ <article class="lesson">${l.b}</article>${bench}
+ <div class="pn">${pv ? `<a href="#${pv.id}">← ${pv.t}</a>` : "<span></span>"}${nx ? `<a href="#${nx.id}">${nx.t} →</a>` : `<a href="#home">Back to roadmap →</a>`}</div>`;
+                    $("#mark").onclick = () => {done.has(l.id) ? done.delete(l.id) : done.add(l.id); save(); lesson(l); meter()};
+                    if (l.c) {
+                        let mode = "ex"; const ed = $("#code");
+                        const setMode = m => {mode = m; document.querySelectorAll(".tabs [data-t]").forEach(b => b.classList.toggle("act", b.dataset.t === m)); ed.value = m === "ex" ? l.c : (draft[l.id] || (RT === "sql" ? "-- Your query here\n" : RT === "none" ? "// Your solution here\n" : "# Your solution here\n")); $("#task").hidden = m !== "ch"; $("#task").innerHTML = m === "ch" ? `<b>Challenge:</b> ${l.k}` : ""; $("#check").hidden = m !== "ch" || !checkable; $("#sol").hidden = m !== "ch" || !l.s};
+                        setMode("ex");
+                        document.querySelectorAll(".tabs [data-t]").forEach(b => b.onclick = () => setMode(b.dataset.t));
+                        ed.oninput = () => {if (mode === "ch") draft[l.id] = ed.value};
+                        $("#reset").onclick = () => {if (mode === "ch") delete draft[l.id]; setMode(mode)};
+                        $("#copy").onclick = async e => {try {await navigator.clipboard.writeText(ed.value); e.target.textContent = "Copied ✓"} catch (x) {ed.select(); e.target.textContent = "Selected — press Ctrl+C"} };
+                        $("#sol").onclick = () => {ed.value = l.s; draft[l.id] = l.s};
+                        if (runnable) $("#run").onclick = () => run(ed.value, l);
+                        if ($("#schema")) $("#schema").onclick = () => run("SELECT name AS table_name, sql AS definition FROM sqlite_master WHERE type = 'table' ORDER BY name;", l);
+                        $("#check").onclick = () => run(ed.value, l, true, () => {if (!done.has(l.id)) {done.add(l.id); save(); meter(); tree(); const b = $("#mark"); b.className = "done"; b.textContent = "✓ Completed"} });
+                    }
+                    tree(); window.scrollTo(0, 0)
+                }
+
+                // ---------- Interview questions ----------
+                const LEVELS = [[85, "Senior-ready", "You can handle this module in a 7+ year interview."], [60, "Strong mid-level", "Re-study the senior questions you missed."], [30, "Developing", "Re-read this module's lessons, then try again."], [0, "Getting started", "Work through the lessons first, then come back."]];
+                function interview(l) {
+                    cur = l.id; save(); const i = all.indexOf(l), pv = all[i - 1], nx = all[i + 1];
+                    const got = new Set(qa[l.id] || []), nB = l.qa.filter(x => x[0] === "B").length, nS = l.qa.length - nB;
+                    $("#view").innerHTML = `<div class="crumb"><a href="#home">Roadmap</a> · ${l.mod.t} · ~${l.m} min</div>
+ <div class="lh"><h1>Interview questions: ${l.mod.t}</h1><button id="mark" class="${done.has(l.id) ? "done" : "pri"}">${done.has(l.id) ? "✓ Completed" : "Mark as complete"}</button></div>
+ <p class="lesson">${nB} basic and ${nS} senior questions — the senior ones are the kind asked to developers with about 7 years of experience. Answer each one out loud first, then open it to compare with the model answer. Tick the ones you answered well to see your level.</p>
+ <div class="qbar"><button id="openAll">Show all answers</button><button id="resetQa">Clear my ticks</button><div class="score" id="score"></div></div>
+ <div class="qa">${l.qa.map((x, j) => `<details class="q"><summary><span class="lv ${x[0]}">${x[0] === "B" ? "Basic" : "Senior"}</span><span class="qt">${j + 1}. ${x[1]}</span></summary><div class="ans">${x[2]}</div><label class="knew"><input type="checkbox" data-j="${j}"${got.has(j) ? " checked" : ""}> I answered this well</label></details>`).join("")}</div>
+ <div class="pn">${pv ? `<a href="#${pv.id}">← ${pv.t}</a>` : "<span></span>"}${nx ? `<a href="#${nx.id}">${nx.t} →</a>` : `<a href="#home">Back to roadmap →</a>`}</div>`;
+                    const score = () => {
+                        const s = new Set(qa[l.id] || []); if (!s.size) {$("#score").textContent = "Tick the questions you answered well to see your level."; return}
+                        const b = l.qa.filter((x, j) => x[0] === "B" && s.has(j)).length, sn = s.size - b, pct = Math.round(s.size / l.qa.length * 100), lv = LEVELS.find(x => pct >= x[0]);
+                        $("#score").innerHTML = `Basic ${b}/${nB} · Senior ${sn}/${nS} · <b>${pct}% — ${lv[1]}</b>. ${lv[2]}`
+                    };
+                    score();
+                    document.querySelectorAll(".knew input").forEach(cb => cb.onchange = () => {const s = new Set(qa[l.id] || []); cb.checked ? s.add(+cb.dataset.j) : s.delete(+cb.dataset.j); qa[l.id] = [...s]; saveQa(); score()});
+                    $("#openAll").onclick = e => {const ds = document.querySelectorAll(".q"), open = [...ds].some(d => !d.open); ds.forEach(d => d.open = open); e.target.textContent = open ? "Hide all answers" : "Show all answers"};
+                    $("#resetQa").onclick = () => {delete qa[l.id]; saveQa(); interview(l)};
+                    $("#mark").onclick = () => {done.has(l.id) ? done.delete(l.id) : done.add(l.id); save(); interview(l); meter()};
+                    tree(); window.scrollTo(0, 0)
+                }
+
+                function playground() {
+                    if (RT === "none") return home();
+                    cur = null; const def = RT === "sql" ? (C.play || "SELECT * FROM sqlite_master;") : `import numpy as np\nimport pandas as pd\n\nprint("Hello, future ML engineer!")\nprint(np.arange(5) ** 2)`;
+                    $("#view").innerHTML = `<div class="crumb"><a href="#home">Roadmap</a></div><div class="lh"><h1>Playground</h1></div><p class="lesson">${RT === "sql" ? "Free space to experiment. Every run starts from a fresh copy of the course database — press <b>Show tables</b> to see what's in it." : "Free space to experiment. numpy, pandas, scikit-learn, matplotlib, scipy and the standard library all work."}</p>
+ <section class="bench"><div class="tabs"><span class="sp"></span><span class="stat" id="pyStat">${ENGINE} ready to load</span></div><div class="ed"><textarea class="code" id="code" spellcheck="false" aria-label="Code editor"></textarea><div class="out" id="out"><span class="ph">Output appears here.</span></div></div><div class="acts"><button class="pri" id="run">▶ Run</button>${RT === "sql" ? `<button id="schema">Show tables</button>` : ""}<button id="clr">Clear output</button><span class="kbd" style="align-self:center">Tab indents · Ctrl+Enter runs</span></div></section>`;
+                    const ed = $("#code"); let saved = ""; try {saved = localStorage.getItem(KEY + "-pg") || ""} catch (e) { }
+                    ed.value = saved || def;
+                    ed.oninput = () => {try {localStorage.setItem(KEY + "-pg", ed.value)} catch (e) { } };
+                    $("#run").onclick = () => run(ed.value, {}); $("#clr").onclick = () => {$("#out").innerHTML = ""};
+                    if ($("#schema")) $("#schema").onclick = () => run("SELECT name AS table_name, sql AS definition FROM sqlite_master WHERE type = 'table' ORDER BY name;", {});
+                    tree()
+                }
+
+                function stat(t) {const s = $("#pyStat"); if (s) s.textContent = t}
+                const passMsg = `<span class="okm">\n✅ Challenge passed — topic marked complete!</span>\n`;
+                let busy = false;
+                async function run(code, l, checking, onPass) {
+                    if (busy) return; busy = true;
+                    try {await (RT === "sql" ? runSql : runPy)(code, l, checking, onPass)} finally {busy = false}
+                }
+
+                // ---------- Python runtime (Pyodide) ----------
+                let py = null, loading = null;
+                async function getPy() {
+                    if (py) return py; if (loading) return loading;
+                    loading = (async () => {
+                        stat("Loading Python… (first time only)");
+                        await loadScript("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+                        py = await loadPyodide({indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
+                        py.runPython("import os; os.environ['MPLBACKEND']='AGG'"); stat("Python ready ✓"); return py
+                    })();
+                    try {return await loading} catch (e) {loading = null; throw e}
+                }
+                const POST = `
+import sys as _s, io as _io, base64 as _b
+_imgs=[]
+if 'matplotlib.pyplot' in _s.modules:
+    import matplotlib.pyplot as _p
+    for _n in _p.get_fignums():
+        _f=_p.figure(_n); _bf=_io.BytesIO(); _f.savefig(_bf, format='png', dpi=90, bbox_inches='tight'); _imgs.append(_b.b64encode(_bf.getvalue()).decode())
+    _p.close('all')
+_imgs`;
+                async function runPy(code, l, checking, onPass) {
+                    const check = checking ? l.ch : null;
+                    const out = $("#out"); out.innerHTML = `<span class="ph">Running…</span>`;
+                    const lines = []; const flush = () => {out.innerHTML = lines.join("")};
+                    try {
+                        const p = await getPy(); stat("Installing packages if needed…");
+                        await p.loadPackagesFromImports(code + "\n" + (check || ""), {messageCallback: () => { }, errorCallback: () => { }}); stat("Python ready ✓");
+                        p.setStdout({batched: s => {lines.push(esc(s) + "\n")}}); p.setStderr({batched: s => {lines.push(`<span class="err">${esc(s)}</span>\n`)}});
+                        const ns = p.globals.get("dict")();
+                        try {
+                            if (code.includes("matplotlib")) p.runPython("import matplotlib; matplotlib.use('AGG')");
+                            p.runPython("import matplotlib.pyplot as _pp\n_pp.show=lambda *a,**k:None", {globals: ns});
+                        } catch (e) { }
+                        await p.runPythonAsync(code, {globals: ns});
+                        if (check) {
+                            try {await p.runPythonAsync(check, {globals: ns}); lines.push(passMsg); onPass && onPass()}
+                            catch (e) {const m = String(e.message || e).trim().split("\n"); const last = m[m.length - 1]; lines.push(`<span class="err">\n✗ Not yet: ${esc(last.replace(/^AssertionError:?\s*/, "") || "the check didn't pass — compare with the task and try again.")}</span>\n`)}
+                        }
+                        try {const im = await p.runPythonAsync(POST, {globals: ns}); const arr = im.toJs(); im.destroy && im.destroy(); arr.forEach(b => lines.push(`<img alt="Chart output" src="data:image/png;base64,${b}">`))} catch (e) { }
+                        ns.destroy();
+                        if (!lines.length) lines.push(`<span class="ph">(Ran with no output — add print() to see values.)</span>`); flush()
+                    }
+                    catch (e) {
+                        const m = String(e.message || e).trim().split("\n"); const tb = m.filter(x => !x.includes("/lib/python") && !x.includes("_pyodide")).slice(-6).join("\n");
+                        flush(); out.innerHTML += `<span class="err">${esc(tb)}</span>`; stat(py ? "Python ready ✓" : "Python failed to load")
+                    }
+                }
+
+                // ---------- SQL runtime (SQLite compiled to WebAssembly) ----------
+                const SQLJS = "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/";
+                let SQL = null, sqlLoading = null;
+                async function getSql() {
+                    if (SQL) return SQL; if (sqlLoading) return sqlLoading;
+                    sqlLoading = (async () => {
+                        stat("Loading SQLite… (first time only)");
+                        await loadScript(SQLJS + "sql-wasm.js");
+                        SQL = await initSqlJs({locateFile: f => SQLJS + f}); stat("SQLite ready ✓"); return SQL
+                    })();
+                    try {return await sqlLoading} catch (e) {sqlLoading = null; throw e}
+                }
+                // Each run gets a fresh database: course seed data + optional per-lesson setup.
+                const freshDb = l => {const db = new SQL.Database(); db.exec("PRAGMA foreign_keys = ON;"); if (C.setup) db.exec(C.setup); if (l.setup) db.exec(l.setup); return db};
+                const table = r => `<table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.values.slice(0, 200).map(row => `<tr>${row.map(v => `<td>${v === null ? `<i class="nul">NULL</i>` : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="meta">${r.values.length} row${r.values.length === 1 ? "" : "s"}${r.values.length > 200 ? " (showing 200)" : ""}</div>`;
+                const norm = v => typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v;
+                const rowsOf = r => r ? r.values.map(row => JSON.stringify(row.map(norm))) : [];
+                async function runSql(code, l, checking, onPass) {
+                    const out = $("#out"); out.innerHTML = `<span class="ph">Running…</span>`;
+                    let db, ref;
+                    try {
+                        await getSql(); db = freshDb(l);
+                        const res = db.exec(code);
+                        let html = res.length ? res.map(table).join("") : `<span class="ph">Statement ran OK — no rows returned (${db.getRowsModified()} row${db.getRowsModified() === 1 ? "" : "s"} changed by the last statement).</span>\n`;
+                        if (checking && l.s) {
+                            ref = freshDb(l); const want = ref.exec(l.s);
+                            let a = res[res.length - 1], b = want[want.length - 1];
+                            if (l.ch) {a = db.exec(l.ch).pop(); b = ref.exec(l.ch).pop()}
+                            let ra = rowsOf(a), rb = rowsOf(b);
+                            if (!l.ordered) {ra = ra.slice().sort(); rb = rb.slice().sort()}
+                            const sameCols = (a ? a.columns.length : 0) === (b ? b.columns.length : 0);
+                            if (sameCols && ra.length === rb.length && ra.every((x, j) => x === rb[j])) {html += passMsg; onPass && onPass()}
+                            else {
+                                const why = !a ? "your query didn't return a result to compare." : !sameCols ? `your result has ${a.columns.length} column(s); expected ${b.columns.length}.` : ra.length !== rb.length ? `your result has ${ra.length} row(s); expected ${rb.length}.` : l.ordered && [...ra].sort().join() === [...rb].sort().join() ? "right rows, wrong order — check ORDER BY." : "some values differ from the expected result.";
+                                html += `<span class="err">\n✗ Not yet: ${esc(why)}</span>\n`
+                            }
+                        }
+                        out.innerHTML = html;
+                    } catch (e) {
+                        out.innerHTML = `<span class="err">${esc(String(e.message || e))}</span>`; stat(SQL ? "SQLite ready ✓" : "SQLite failed to load")
+                    } finally {db && db.close(); ref && ref.close()}
+                }
+
+                // editor keys
+                document.addEventListener("keydown", e => {
+                    const t = e.target; if (!t.classList || !t.classList.contains("code")) return;
+                    if (e.key === "Tab") {e.preventDefault(); const s = t.selectionStart; t.setRangeText("    ", s, t.selectionEnd, "end"); t.dispatchEvent(new Event("input"))}
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {e.preventDefault(); const r = $("#run"); r ? r.click() : $("#check")?.click()}
+                });
+
+                function route() {
+                    const h = location.hash.slice(1); const l = all.find(x => x.id === h);
+                    if (l) lesson(l); else if (h === "playground") playground(); else home();
+                    $("#side").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false")
+                }
+                window.addEventListener("hashchange", route);
+                $("#q").oninput = tree;
+                $("#menuBtn").onclick = () => {const o = $("#side").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", o)};
+                $("#expBtn").onclick = async () => {const code = btoa(JSON.stringify([...done])); try {await navigator.clipboard.writeText(code); $("#toolMsg").textContent = "Progress code copied. Paste it into Restore on another browser."} catch (e) {$("#toolMsg").innerHTML = "Copy this code: <code>" + esc(code) + "</code>"} };
+                $("#impBtn").onclick = () => {
+                    const m = $("#toolMsg"); m.innerHTML = `<input id="impIn" placeholder="Paste progress code" aria-label="Progress code"><button id="impGo">Restore</button>`;
+                    $("#impGo").onclick = () => {try {const a = JSON.parse(atob($("#impIn").value.trim())); a.forEach(x => all.some(l => l.id === x) && done.add(x)); save(); meter(); route(); m.textContent = "Progress restored ✓"} catch (e) {m.textContent = "That code didn't look right — copy it again."} }
+                };
+                meter(); route();
+            }
+        }
+    </script>
+</body>
+
+</html>

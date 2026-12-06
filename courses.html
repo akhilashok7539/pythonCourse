@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PyML Path — My courses</title>
+    <script src="config.js"></script>
+    <script src="courses.js"></script>
+    <script>
+        // Login guard: send to login.html unless a known user is signed in.
+        window.PYML_USER = (window.PYML_USERS || []).find(u => u.id === localStorage.getItem("pyml-session"));
+        if (!window.PYML_USER) location.replace("login.html");
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: light-dark(#fff, #07130d);
+            --ink: light-dark(#0b0b10, #e8f3ec);
+            --mut: light-dark(#5b616b, #9fb3a7);
+            --mist: light-dark(#eafaf2, #0e2318);
+            --line: light-dark(#dfe5e2, #1c3326);
+            --g: #00a862;
+            --gd: light-dark(#00804b, #3ddc97);
+            --card: light-dark(#fff, #0b1c13)
+        }
+
+        * { box-sizing: border-box }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.6 Inter, system-ui, sans-serif
+        }
+
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 24px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--line)
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font: 700 19px "Space Grotesk", Inter, sans-serif;
+            color: var(--ink);
+            text-decoration: none
+        }
+
+        .logo {
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: var(--g);
+            color: #fff;
+            font-size: 14px
+        }
+
+        .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--mut) }
+        .who b { color: var(--ink) }
+
+        #logoutBtn {
+            padding: 5px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--ink);
+            font: 500 13px Inter, sans-serif;
+            cursor: pointer
+        }
+
+        #logoutBtn:hover { border-color: var(--g); color: var(--gd) }
+
+        main { max-width: 1040px; margin: 0 auto; padding: 36px 24px 60px }
+
+        h1 { font: 700 30px/1.2 "Space Grotesk", Inter, sans-serif; margin: 0 0 6px }
+        .sub { margin: 0 0 28px; color: var(--mut) }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px }
+
+        .course {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 22px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+            color: inherit;
+            text-decoration: none;
+            transition: border-color .15s, transform .15s, box-shadow .15s
+        }
+
+        .course:hover, .course:focus-visible {
+            border-color: var(--g);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px light-dark(rgba(0, 80, 40, .08), rgba(0, 0, 0, .35));
+            outline: none
+        }
+
+        .head { display: flex; align-items: center; gap: 12px }
+
+        .icon {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--g);
+            color: #fff;
+            font: 700 17px "Space Grotesk", sans-serif
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 99px;
+            background: var(--mist);
+            color: var(--gd);
+            font-size: 12px;
+            font-weight: 600
+        }
+
+        .course h2 { font: 700 19px/1.3 "Space Grotesk", Inter, sans-serif; margin: 2px 0 0 }
+        .course p { margin: 0; color: var(--mut); font-size: 14px }
+
+        .prog { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px }
+        .prog b { font: 700 22px "Space Grotesk", sans-serif; color: var(--gd) }
+
+        .bar { height: 8px; border-radius: 99px; background: var(--mist); overflow: hidden }
+        .bar i { display: block; height: 100%; background: var(--g); border-radius: 99px }
+
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center }
+        .stats div { padding: 8px 4px; border-radius: 8px; background: var(--mist) }
+        .stats b { display: block; font: 700 16px "Space Grotesk", sans-serif }
+        .stats span { font-size: 12px; color: var(--mut) }
+
+        .track { margin: 30px 0 12px; font: 700 15px "Space Grotesk", Inter, sans-serif; color: var(--mut); text-transform: uppercase; letter-spacing: .06em }
+        .track:first-of-type { margin-top: 8px }
+
+        .go {
+            margin-top: auto;
+            padding: 10px;
+            border-radius: 8px;
+            background: var(--g);
+            color: #fff;
+            text-align: center;
+            font-weight: 600;
+            font-size: 15px
+        }
+
+        @media (max-width: 560px) {
+            .top { padding: 10px 14px }
+            .who > span { display: none }
+            main { padding: 24px 14px 40px }
+            h1 { font-size: 24px }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="top">
+        <a class="brand" href="courses.html"><span class="logo">py</span>PyML Path</a>
+        <div class="who"><span id="whoName"></span><button id="logoutBtn" type="button">Log out</button></div>
+    </header>
+    <main>
+        <h1 id="hi">My courses</h1>
+        <p class="sub">Pick a course to see its lessons and continue where you left off.</p>
+        <div id="grid"></div>
+    </main>
+    <script>
+        {
+            const USER = window.PYML_USER || {id: "guest", name: "Guest"};
+            const name = USER.name || USER.username;
+            const w = document.getElementById("whoName"), nb = document.createElement("b");
+            nb.textContent = name; w.append("Signed in as ", nb);
+            document.getElementById("hi").textContent = `Welcome back, ${name}`;
+            document.getElementById("logoutBtn").onclick = () => {localStorage.removeItem("pyml-session"); location.replace("login.html")};
+
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+            const get = k => {try {return localStorage.getItem(k)} catch (e) {return null} };
+            const hrs = m => {const h = m / 60; return h >= 10 || h === 0 ? Math.round(h) + " h" : (Math.round(h * 2) / 2) + " h"};
+
+            // Read progress: prefer the live summary the course page writes, else estimate from saved topic ids.
+            function progress(c) {
+                const key = c.progressKey + USER.id;
+                let s = null; try {s = JSON.parse(get(key + "-summary"))} catch (e) { }
+                if (s && s.total) return s;
+                // user1 may still have progress saved under the old pre-login key (the course page migrates it on first open).
+                const raw = get(key) ?? (USER.id === "user1" ? get(c.progressKey.replace(/-$/, "")) : null);
+                let ids = []; try {ids = JSON.parse(raw || "[]")} catch (e) { }
+                const done = Math.min(Array.isArray(ids) ? ids.length : 0, c.topics);
+                return {done, total: c.topics, minsTotal: c.minutes, minsLeft: Math.round(c.minutes * (1 - done / c.topics))};
+            }
+
+            const card = c => {
+                const p = progress(c), pct = Math.round(p.done / p.total * 100);
+                const cta = p.done === 0 ? "Start course" : p.done >= p.total ? "Review course" : "Continue course";
+                return `<a class="course" href="${encodeURI(c.href)}">
+  <div class="head"><span class="icon">${esc(c.icon)}</span><div><span class="tag">${esc(c.tag)}</span><h2>${esc(c.title)}</h2></div></div>
+  <p>${esc(c.desc)}</p>
+  <div><div class="prog"><span>Your progress</span><b>${pct}%</b></div><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(c.title)} progress"><i style="width:${pct}%"></i></div></div>
+  <div class="stats">
+    <div><b>${p.done}/${p.total}</b><span>topics done</span></div>
+    <div><b>${hrs(p.minsLeft)}</b><span>left to finish</span></div>
+    <div><b>${hrs(p.minsTotal)}</b><span>total course</span></div>
+  </div>
+  <span class="go">${cta} →</span>
+</a>`;
+            };
+
+            // Group the cards by track, keeping catalog order.
+            const tracks = new Map();
+            for (const c of window.PYML_COURSES || []) {
+                const t = c.track || "Courses";
+                if (!tracks.has(t)) tracks.set(t, []);
+                tracks.get(t).push(c);
+            }
+            document.getElementById("grid").innerHTML = [...tracks].map(([t, list]) =>
+                `<h2 class="track">${esc(t)}</h2><div class="grid">${list.map(card).join("")}</div>`
+            ).join("") || `<p class="sub">No courses yet.</p>`;
+        }
+    </script>
+</body>
+
+</html>
