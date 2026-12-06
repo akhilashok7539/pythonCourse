@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PyML Path — Sign in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="config.js"></script>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: light-dark(#fff, #07130d);
+            --ink: light-dark(#0b0b10, #e8f3ec);
+            --mut: light-dark(#5b616b, #9fb3a7);
+            --mist: light-dark(#eafaf2, #0e2318);
+            --line: light-dark(#dfe5e2, #1c3326);
+            --g: #00a862;
+            --gd: light-dark(#00804b, #3ddc97);
+            --card: light-dark(#fff, #0b1c13);
+            --warn: light-dark(#b4380e, #ff9a6b)
+        }
+
+        * { box-sizing: border-box }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: var(--mist);
+            color: var(--ink);
+            font: 16px/1.6 Inter, system-ui, sans-serif;
+            padding: 16px
+        }
+
+        .card {
+            width: min(380px, 100%);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 28px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font: 700 20px "Space Grotesk", Inter, sans-serif;
+            margin-bottom: 6px
+        }
+
+        .logo {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--g);
+            color: #fff;
+            font-size: 15px
+        }
+
+        p.sub { margin: 0 0 22px; color: var(--mut); font-size: 14px }
+
+        label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--ink);
+            font: inherit
+        }
+
+        input:focus { outline: 2px solid var(--g); outline-offset: 1px; border-color: transparent }
+
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 11px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--g);
+            color: #fff;
+            font: 600 15px Inter, sans-serif;
+            cursor: pointer
+        }
+
+        button:hover { filter: brightness(.95) }
+
+        .err { color: var(--warn); font-size: 14px; margin: 12px 0 0; min-height: 1.4em }
+    </style>
+</head>
+
+<body>
+    <form class="card" id="f" autocomplete="on">
+        <div class="brand"><span class="logo">py</span>PyML Path</div>
+        <p class="sub">Sign in to continue your learning path.</p>
+        <label for="u">Username</label>
+        <input id="u" name="username" autocomplete="username" required autofocus>
+        <label for="p">Password</label>
+        <input id="p" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+        <p class="err" id="err" role="alert"></p>
+    </form>
+    <script>
+        const SESSION = "pyml-session";
+        const users = window.PYML_USERS || [];
+        // Already signed in? Go straight to the course.
+        if (users.some(x => x.id === localStorage.getItem(SESSION))) location.replace("PyML Path.html");
+
+        document.getElementById("f").onsubmit = e => {
+            e.preventDefault();
+            const u = document.getElementById("u").value.trim().toLowerCase();
+            const p = document.getElementById("p").value;
+            const user = users.find(x => x.username.toLowerCase() === u && x.password === p);
+            if (!user) {
+                document.getElementById("err").textContent = "Wrong username or password.";
+                return;
+            }
+            localStorage.setItem(SESSION, user.id);
+            location.replace("PyML Path.html");
+        };
+    </script>
+</body>
+
+</html>
